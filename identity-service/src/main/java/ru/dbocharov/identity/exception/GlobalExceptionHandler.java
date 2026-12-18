@@ -18,9 +18,12 @@ public class GlobalExceptionHandler {
     private final static String INVALID_REQUEST_BODY_CODE = "INVALID_REQUEST_BODY";
     private final static String EMAIL_ALREADY_TAKEN_CODE = "EMAIL_ALREADY_TAKEN";
     private final static String INVALID_CREDENTIALS_CODE = "INVALID_CREDENTIALS";
+    private final static String INVALID_REFRESH_TOKEN_CODE = "INVALID_REFRESH_TOKEN";
 
     private final static String INCORRECT_REQUEST_BODY_MSG = "Некорректное тело запроса";
     private final static String INVALID_CREDENTIALS_MSG = "Неверный email или пароль";
+    private final static String INVALID_REFRESH_TOKEN_MSG = "Refresh-токен недействителен";
+
 
     @ExceptionHandler(InvalidPasswordException.class)
     public ResponseEntity<ApiError> handleInvalidPasswordException(InvalidPasswordException ex) {
@@ -66,4 +69,14 @@ public class GlobalExceptionHandler {
                 UUID.randomUUID().toString()
         ));
     }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ApiError> handleInvalidRefreshTokenException(InvalidRefreshTokenException ex){
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError(
+                INVALID_REFRESH_TOKEN_CODE,
+                INVALID_REFRESH_TOKEN_MSG,
+                UUID.randomUUID().toString()
+        ));
+    }
+
 }

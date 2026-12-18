@@ -9,8 +9,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import ru.dbocharov.identity.dto.RegisterRequest;
-import ru.dbocharov.identity.dto.UserResponse;
+import ru.dbocharov.identity.dto.*;
+import ru.dbocharov.identity.service.LoginService;
+import ru.dbocharov.identity.service.RefreshTokenService;
 import ru.dbocharov.identity.service.RegistrationService;
 
 @RestController
@@ -19,9 +20,21 @@ import ru.dbocharov.identity.service.RegistrationService;
 public class AuthController {
 
     private final RegistrationService registrationService;
+    private final LoginService loginService;
+    private final RefreshTokenService refreshTokenService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest registerRequest){
         return ResponseEntity.status(HttpStatus.CREATED).body(registrationService.register(registerRequest));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest loginRequest){
+        return ResponseEntity.ok(loginService.login(loginRequest));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<TokenResponse> refresh(@Valid @RequestBody RefreshRequest refreshRequest){
+        return ResponseEntity.ok(refreshTokenService.refresh(refreshRequest));
     }
 }

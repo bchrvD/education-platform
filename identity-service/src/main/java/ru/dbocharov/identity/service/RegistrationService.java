@@ -25,7 +25,7 @@ public class RegistrationService {
 
     private final static int MAX_PASSWORD_BYTES = 72;
 
-    @Transactional(readOnly = false)
+    @Transactional
     public UserResponse register(RegisterRequest request){
         String email = request.email().strip().toLowerCase(Locale.ROOT);
         if (userRepository.findByEmail(email).isPresent()) throw new EmailAlreadyTakenException("Данный email уже занят");
