@@ -2,7 +2,7 @@ package ru.dbocharov.identity.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -34,15 +34,15 @@ public class User {
     private boolean enabled = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
+    @CreationTimestamp
     private Instant createdAt;
 
     public User(String email, String passwordHash, Role role,
-                String displayName, Instant createdAt){
+                String displayName){
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
         this.displayName = displayName;
         this.enabled = true;
-        this.createdAt = createdAt;
     }
 }
