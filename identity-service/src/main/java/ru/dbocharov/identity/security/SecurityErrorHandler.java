@@ -11,11 +11,11 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 import ru.dbocharov.identity.dto.ApiError;
+import ru.dbocharov.identity.web.TraceIdFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
             AuthenticationException exception
     ) throws IOException {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-        writeError(response, 401, "UNAUTHORIZED",
+        writeError(request, response, 401, "UNAUTHORIZED",
                 "Требуется действительный access-токен");
     }
 
@@ -39,11 +39,12 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
             HttpServletResponse response,
             AccessDeniedException exception
     ) throws IOException {
-        writeError(response, 403, "ACCESS_DENIED",
+        writeError(request, response, 403, "ACCESS_DENIED",
                 "Недостаточно прав");
     }
 
     private void writeError(
+            HttpServletRequest request,
             HttpServletResponse response,
             int status,
             String code,
@@ -54,7 +55,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
         ApiError error = new ApiError(
-                code, message, UUID.randomUUID().toString()
+                code, message, (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         );
         response.getWriter().write(jsonMapper.writeValueAsString(error));
     }

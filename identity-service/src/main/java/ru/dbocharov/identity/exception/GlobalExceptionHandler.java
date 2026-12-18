@@ -1,5 +1,6 @@
 package ru.dbocharov.identity.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -7,8 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.dbocharov.identity.dto.ApiError;
-
-import java.util.UUID;
+import ru.dbocharov.identity.web.TraceIdFilter;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -26,56 +26,56 @@ public class GlobalExceptionHandler {
 
 
     @ExceptionHandler(InvalidPasswordException.class)
-    public ResponseEntity<ApiError> handleInvalidPasswordException(InvalidPasswordException ex) {
+    public ResponseEntity<ApiError> handleInvalidPasswordException(InvalidPasswordException ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(
                 INVALID_PASSWORD_CODE,
                 ex.getMessage(),
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiError> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex){
+    public ResponseEntity<ApiError> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex, HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(
                 VALIDATION_ERROR_CODE,
                 INCORRECT_REQUEST_BODY_MSG,
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiError>handleHttpMessageNotReadableException(HttpMessageNotReadableException ex){
+    public ResponseEntity<ApiError>handleHttpMessageNotReadableException(HttpMessageNotReadableException ex, HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(
                 INVALID_REQUEST_BODY_CODE,
                 INCORRECT_REQUEST_BODY_MSG,
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 
     @ExceptionHandler(EmailAlreadyTakenException.class)
-    public ResponseEntity<ApiError> handleEmailAlreadyTakenException(EmailAlreadyTakenException ex){
+    public ResponseEntity<ApiError> handleEmailAlreadyTakenException(EmailAlreadyTakenException ex, HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
                 EMAIL_ALREADY_TAKEN_CODE,
                 ex.getMessage(),
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<ApiError> handleInvalidCredentialsException(InvalidCredentialsException ex){
+    public ResponseEntity<ApiError> handleInvalidCredentialsException(InvalidCredentialsException ex, HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError(
                 INVALID_CREDENTIALS_CODE,
                 INVALID_CREDENTIALS_MSG,
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)
-    public ResponseEntity<ApiError> handleInvalidRefreshTokenException(InvalidRefreshTokenException ex){
+    public ResponseEntity<ApiError> handleInvalidRefreshTokenException(InvalidRefreshTokenException ex, HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError(
                 INVALID_REFRESH_TOKEN_CODE,
                 INVALID_REFRESH_TOKEN_MSG,
-                UUID.randomUUID().toString()
+                (String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME)
         ));
     }
 

@@ -21,3 +21,7 @@ security:
     refresh-token-ttl: P7D
     private-key: ${JWT_PRIVATE_KEY_LOCATION}
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
+
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId}]"
