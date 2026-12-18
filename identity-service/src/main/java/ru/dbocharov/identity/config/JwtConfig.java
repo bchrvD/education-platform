@@ -4,13 +4,18 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
 
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
@@ -35,5 +40,33 @@ public class JwtConfig {
             RSAPublicKey publicKey,
             RSAPrivateKey privateKey) {
         return NimbusJwtEncoder.withKeyPair(publicKey, privateKey).build();
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder(
+            RSAPublicKey publicKey,
+            JwtProperties properties
+    ) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
+                .signatureAlgorithm(SignatureAlgorithm.RS256)
+                .build();
+        var timestamps = new JwtTimestampValidator(Duration.ZERO);
+        var issuer = new JwtIssuerValidator(properties.issuer());
+
+        var audience = new JwtClaimValidator<List<String>>(
+                "aud",
+                value -> value != null && value.contains(properties.audience())
+        );
+        var expirationRequired = new JwtClaimValidator<Instant>(
+                "exp",
+                Objects::nonNull
+        );
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                timestamps,
+                issuer,
+                audience,
+                expirationRequired
+        ));
+        return decoder;
     }
 }
