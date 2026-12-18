@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import ru.dbocharov.identity.dto.*;
 import ru.dbocharov.identity.service.LoginService;
+import ru.dbocharov.identity.service.LogoutService;
 import ru.dbocharov.identity.service.RefreshTokenService;
 import ru.dbocharov.identity.service.RegistrationService;
 
@@ -22,6 +23,7 @@ public class AuthController {
     private final RegistrationService registrationService;
     private final LoginService loginService;
     private final RefreshTokenService refreshTokenService;
+    private final LogoutService logoutService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest registerRequest){
@@ -36,5 +38,11 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<TokenResponse> refresh(@Valid @RequestBody RefreshRequest refreshRequest){
         return ResponseEntity.ok(refreshTokenService.refresh(refreshRequest));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest refreshRequest){
+        logoutService.logout(refreshRequest);
+        return ResponseEntity.noContent().build();
     }
 }
