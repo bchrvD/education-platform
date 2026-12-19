@@ -9,6 +9,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import ru.dbocharov.course.security.SecurityErrorHandler;
 
 @Configuration
 public class SecurityConfig {
@@ -16,7 +17,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationConverter converter
+            JwtAuthenticationConverter converter,
+            SecurityErrorHandler securityErrorHandler
     ) {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -37,8 +39,13 @@ public class SecurityConfig {
                         ).hasRole("TEACHER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler)
                         .jwt(jwt -> jwt
                                 .jwtAuthenticationConverter(converter)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler))
                 .build();
     }
 
