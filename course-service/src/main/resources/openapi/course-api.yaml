@@ -520,7 +520,7 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         description:
           type: "string"
           nullable: true
@@ -541,7 +541,7 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         description:
           type: "string"
           nullable: true
@@ -555,7 +555,7 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         description:
           type: "string"
           nullable: true
@@ -578,11 +578,11 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         content:
           type: "string"
           minLength: 1
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         position:
           type: "integer"
           format: "int32"
@@ -598,11 +598,11 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         content:
           type: "string"
           minLength: 1
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         position:
           type: "integer"
           format: "int32"
@@ -617,11 +617,11 @@ components:
           type: "string"
           minLength: 1
           maxLength: 128
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         content:
           type: "string"
           minLength: 1
-          pattern: "\\S"
+          pattern: '(?s).*\S.*'
         position:
           type: "integer"
           format: "int32"
