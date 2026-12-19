@@ -1,5 +1,7 @@
 package ru.dbocharov.identity.controller;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,11 +25,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
+@SecurityRequirement(name = "bearerAuth") //Для сваггера
 public class AdminController {
 
     private final UserService userService;
 
     @PostMapping("/users")
+    @ApiResponse(responseCode = "201", description = "Пользователь создан")
     public ResponseEntity<UserResponse> createTeacher(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.createTeacher(request));
     }

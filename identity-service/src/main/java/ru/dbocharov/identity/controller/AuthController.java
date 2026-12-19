@@ -1,9 +1,9 @@
 package ru.dbocharov.identity.controller;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +26,7 @@ public class AuthController {
     private final LogoutService logoutService;
 
     @PostMapping("/register")
+    @ApiResponse(responseCode = "201", description = "Пользователь создан")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest registerRequest){
         return ResponseEntity.status(HttpStatus.CREATED).body(registrationService.register(registerRequest));
     }
@@ -41,6 +42,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @ApiResponse(responseCode = "204", description = "Операция выполнена")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest refreshRequest){
         logoutService.logout(refreshRequest);
         return ResponseEntity.noContent().build();
