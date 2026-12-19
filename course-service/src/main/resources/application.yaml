@@ -1,1 +1,9 @@
-spring.application.name=course-service
+spring:
+  application:
+    name: course-service
+
+security:
+  jwt:
+    issuer: urn:education-platform:identity
+    audience: education-platform-api
+    public-key: ${JWT_PUBLIC_KEY_LOCATION}

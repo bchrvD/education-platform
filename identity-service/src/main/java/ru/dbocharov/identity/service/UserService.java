@@ -1,13 +1,9 @@
 package ru.dbocharov.identity.service;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.dbocharov.identity.dto.ChangeEnabledRequest;
@@ -20,7 +16,7 @@ import ru.dbocharov.identity.entity.User;
 import ru.dbocharov.identity.exception.EmailAlreadyTakenException;
 import ru.dbocharov.identity.exception.InvalidPasswordException;
 import ru.dbocharov.identity.exception.UserNotActiveException;
-import ru.dbocharov.identity.mapper.Mapper;
+import ru.dbocharov.identity.mapper.UserMapper;
 import ru.dbocharov.identity.repository.RefreshSessionRepository;
 import ru.dbocharov.identity.repository.UserRepository;
 
@@ -38,7 +34,7 @@ public class UserService {
     private final RefreshSessionRepository refreshSessionRepository;
 
     private final PasswordEncoder passwordEncoder;
-    private final Mapper<User, UserResponse> mapper;
+    private final UserMapper mapper;
 
     @Transactional
     public UserResponse createTeacher(RegisterRequest request) {
