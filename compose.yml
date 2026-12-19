@@ -1,4 +1,25 @@
 services:
+  identity:
+    build: ./identity-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${IDENTITY_PORT:-8081}:8080"
+    environment:
+      IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      JWT_PRIVATE_KEY_LOCATION: file:/run/secrets/identity_private_key
+      JWT_PUBLIC_KEY_LOCATION: file:/run/secrets/identity_public_key
+      BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-}
+    secrets:
+      - identity_private_key
+      - identity_public_key
+
   postgres:
     image: postgres:18-alpine
     container_name: education-postgres
@@ -99,3 +120,9 @@ services:
 volumes:
   postgres-data:
   kafka-data:
+
+secrets:
+  identity_private_key:
+    file: ./secrets/identity-private.pem
+  identity_public_key:
+    file: ./secrets/identity-public.pem

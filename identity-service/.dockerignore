@@ -1,0 +1,10 @@
+.git
+.gradle
+build
+.idea
+*.iml
+.env
+.env.*
+secrets
+**/*.pem
+**/*.key
