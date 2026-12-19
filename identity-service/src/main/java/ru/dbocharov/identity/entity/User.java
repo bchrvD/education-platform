@@ -21,6 +21,7 @@ public class User {
     private String email;
 
     @Column(name = "password_hash", length = 255, nullable = false)
+    @Setter
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -31,6 +32,7 @@ public class User {
     private String displayName;
 
     @Column(name = "enabled", nullable = false)
+    @Setter
     private boolean enabled = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
