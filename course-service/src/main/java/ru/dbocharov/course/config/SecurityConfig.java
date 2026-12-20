@@ -34,10 +34,15 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/courses",
                                 "/api/v1/courses/{id}"
-                        ).permitAll()
+                        ).authenticated()
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/courses"
+                                "/api/v1/courses",
+                                "/api/v1/courses/{id}/publish"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/courses/{id}"
                         ).hasRole("TEACHER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth

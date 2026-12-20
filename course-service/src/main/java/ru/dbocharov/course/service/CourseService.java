@@ -2,12 +2,23 @@ package ru.dbocharov.course.service;
 
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.dbocharov.course.dto.CoursePageResponse;
 import ru.dbocharov.course.dto.CourseResponse;
 import ru.dbocharov.course.dto.CreateCourseRequest;
+import ru.dbocharov.course.dto.UpdateCourseRequest;
 import ru.dbocharov.course.entity.Course;
+import ru.dbocharov.course.entity.CourseStatus;
+import ru.dbocharov.course.exception.NoSuchCourseException;
+import ru.dbocharov.course.exception.NotValidRequestException;
 import ru.dbocharov.course.mapper.CourseMapper;
+import ru.dbocharov.course.mapper.CoursePageResponseMaker;
 import ru.dbocharov.course.repository.CourseRepository;
 
 import java.time.Instant;
@@ -20,6 +31,7 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
+    private final CoursePageResponseMaker coursePageResponseMaker;
 
     @Transactional
     public CourseResponse createCourse(UUID teacherId, CreateCourseRequest createCourseRequest) {
@@ -31,4 +43,63 @@ public class CourseService {
         );
         return courseMapper.map(courseRepository.save(course));
     }
+
+    public CourseResponse getCourseById(UUID id, UUID requesterId, boolean isTeacher) {
+        Course course = courseRepository.findById(id).orElseThrow(() ->
+                new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
+        if (CourseStatus.PUBLISHED.equals(course.getStatus())) return courseMapper.map(course);
+        else if (course.getTeacherId().equals(requesterId) && isTeacher) return courseMapper.map(course);
+        else throw new AccessDeniedException("Пользователь %s не имеет доступ к курсе %s".formatted(requesterId,id));
+    }
+
+    public CoursePageResponse getPublishedCourses(Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+        Page<Course> publishedCourses = courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable);
+        return coursePageResponseMaker.map(publishedCourses);
+    }
+
+    @Transactional
+    public CourseResponse publishCourse(UUID id, UUID teacherId) {
+        Course course = courseRepository.findById(id).orElseThrow(()->
+                new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
+        if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс не принадлежит данному учителю");
+        course.setStatus(CourseStatus.PUBLISHED);
+        return courseMapper.map(courseRepository.save(course));
+    }
+
+    @Transactional
+    public CourseResponse updateCourseById(UUID id, UUID teacherId, UpdateCourseRequest updateCourseRequest) {
+        validateUpdateCourseRequest(updateCourseRequest);
+        Course course = courseRepository.findById(id).orElseThrow(() ->
+                new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
+        if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс вам не принадлежит данному учителю");
+        if (updateCourseRequest.getTitle() != null) course.setTitle(updateCourseRequest.getTitle());
+        if (updateCourseRequest.getDescription().isPresent()) course.setDescription(updateCourseRequest.getDescription().get());
+        return courseMapper.map(courseRepository.save(course));
+    }
+
+    private void validateUpdateCourseRequest(UpdateCourseRequest request) {
+        boolean hasTitle = request.getTitle() != null;
+        boolean hasDescription = request.getDescription().isPresent();
+
+        if (!hasTitle && !hasDescription) {
+            throw new NotValidRequestException(
+                    "Тело запроса не может быть пустым"
+            );
+        }
+
+        if (hasTitle && request.getTitle().isBlank()) {
+            throw new NotValidRequestException(
+                    "Название курса не может быть пустым"
+            );
+        }
+    }
+
 }

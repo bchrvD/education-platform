@@ -18,19 +18,22 @@ paths:
       tags:
         - "Courses"
       operationId: "listPublishedCourses"
-      summary: "Получить публичный каталог"
-      description: "Только PUBLISHED. Redis cache-aside с TTL 60 секунд; при отказе Redis чтение из БД. Сортировка createdAt DESC, id DESC."
-      security: [ ]
+      summary: "Получить каталог опубликованных курсов"
+      description: "Требуется действительный пользовательский JWT, любая роль. Только PUBLISHED. Redis cache-aside с TTL около 60 секунд; при отказе Redis чтение из БД. Сортировка createdAt DESC, id DESC. За пределами списка items пустой."
+      security:
+        - bearerAuth: []
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CoursePageResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        503:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -44,19 +47,19 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        201:
+        "201":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CourseResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       requestBody:
         required: true
@@ -72,26 +75,25 @@ paths:
         - "Courses"
       operationId: "getCourse"
       summary: "Получить карточку курса"
-      description: "PUBLISHED доступен публично. DRAFT - только TEACHER-владельцу: без JWT 401, постороннему 403. Переданный недействительный JWT отклоняется с 401. Черновики не кешируются. Карточка не содержит уроков и записей студентов."
+      description: "Требуется действительный пользовательский JWT. PUBLISHED доступен любой роли. DRAFT доступен только TEACHER-владельцу; постороннему пользователю — 403. Без JWT, с недействительным или истёкшим JWT — 401 независимо от статуса курса. Черновики не кешируются. Карточка не содержит уроков и записей студентов."
       security:
-        - { }
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CourseResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
     patch:
       tags:
@@ -102,21 +104,21 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CourseResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       requestBody:
         required: true
@@ -136,21 +138,21 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CourseResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
   "/api/v1/courses/{id}/enrollment":
     parameters:
@@ -164,25 +166,25 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        201:
+        "201":
           description: "Первая запись на курс"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/EnrollmentResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        409:
+        "409":
           $ref: "#/components/responses/Conflict"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
-        200:
+        "200":
           description: "Студент уже записан; возвращена существующая запись"
           content:
             "application/json":
@@ -200,7 +202,7 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
@@ -208,15 +210,15 @@ paths:
                 type: "array"
                 items:
                   $ref: "#/components/schemas/LessonResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       tags:
@@ -227,23 +229,23 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        201:
+        "201":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/LessonResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        409:
+        "409":
           $ref: "#/components/responses/Conflict"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       requestBody:
         required: true
@@ -263,23 +265,23 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/LessonResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        409:
+        "409":
           $ref: "#/components/responses/Conflict"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       requestBody:
         required: true
@@ -297,19 +299,19 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CoursePageResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -324,19 +326,19 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/CoursePageResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -353,21 +355,21 @@ paths:
       security:
         - bearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
               schema:
                 $ref: "#/components/schemas/EnrollmentPageResponse"
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        404:
+        "404":
           $ref: "#/components/responses/NotFound"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -387,7 +389,7 @@ paths:
       security:
         - serviceBearerAuth: [ ]
       responses:
-        200:
+        "200":
           description: "Успешный результат"
           content:
             "application/json":
@@ -406,13 +408,13 @@ paths:
                     published: false
                     isOwner: false
                     enrolled: false
-        400:
+        "400":
           $ref: "#/components/responses/BadRequest"
-        401:
+        "401":
           $ref: "#/components/responses/Unauthorized"
-        403:
+        "403":
           $ref: "#/components/responses/Forbidden"
-        503:
+        "503":
           $ref: "#/components/responses/ServiceUnavailable"
       parameters:
         - name: "userId"

@@ -22,9 +22,11 @@ public class Course {
     private UUID teacherId;
 
     @Column(name = "title", nullable = false, length = 128)
+    @Setter
     private String title;
 
     @Column(name = "description", columnDefinition = "text")
+    @Setter
     private String description;
 
     @Column(name = "status", nullable = false, length = 16)

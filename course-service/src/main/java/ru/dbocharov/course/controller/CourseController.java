@@ -3,16 +3,14 @@ package ru.dbocharov.course.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.RestController;
 import ru.dbocharov.course.api.CoursesApi;
 import ru.dbocharov.course.dto.CoursePageResponse;
 import ru.dbocharov.course.dto.CourseResponse;
 import ru.dbocharov.course.dto.CreateCourseRequest;
 import ru.dbocharov.course.dto.UpdateCourseRequest;
+import ru.dbocharov.course.security.CurrentUser;
+import ru.dbocharov.course.security.CurrentUserProvider;
 import ru.dbocharov.course.service.CourseService;
 
 import java.util.UUID;
@@ -22,32 +20,38 @@ import java.util.UUID;
 public class CourseController implements CoursesApi {
 
     private final CourseService courseService;
+    private final CurrentUserProvider currentUserProvider;
 
     @Override
     public ResponseEntity<CourseResponse> createCourse(CreateCourseRequest createCourseRequest) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        Jwt jwt = ((JwtAuthenticationToken) auth).getToken();
-        UUID userId = UUID.fromString(jwt.getSubject());
-        return ResponseEntity.status(HttpStatus.CREATED).body(courseService.createCourse(userId, createCourseRequest));
+        return ResponseEntity.status(HttpStatus.CREATED).body(courseService.createCourse(
+                currentUserProvider.get().id(),
+                createCourseRequest)
+        );
     }
 
     @Override
     public ResponseEntity<CourseResponse> getCourse(UUID id) {
-        return null;
+        CurrentUser currentUser = currentUserProvider.get();
+        return ResponseEntity.ok(courseService.getCourseById(
+                id,
+                currentUser.id(),
+                currentUser.isTeacher())
+        );
     }
 
     @Override
     public ResponseEntity<CoursePageResponse> listPublishedCourses(Integer page, Integer size) {
-        return null;
+        return ResponseEntity.ok(courseService.getPublishedCourses(page, size));
     }
 
     @Override
     public ResponseEntity<CourseResponse> publishCourse(UUID id) {
-        return null;
+        return ResponseEntity.ok(courseService.publishCourse(id, currentUserProvider.get().id()));
     }
 
     @Override
     public ResponseEntity<CourseResponse> updateCourse(UUID id, UpdateCourseRequest updateCourseRequest) {
-        return null;
+        return ResponseEntity.ok(courseService.updateCourseById(id, currentUserProvider.get().id(), updateCourseRequest));
     }
 }
