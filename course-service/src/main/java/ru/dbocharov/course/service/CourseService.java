@@ -2,6 +2,7 @@ package ru.dbocharov.course.service;
 
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.dbocharov.course.cache.CourseCache;
+import ru.dbocharov.course.cache.CourseCacheInvalidation;
 import ru.dbocharov.course.dto.CoursePageResponse;
 import ru.dbocharov.course.dto.CourseResponse;
 import ru.dbocharov.course.dto.CreateCourseRequest;
@@ -32,6 +35,8 @@ public class CourseService {
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
     private final CoursePageResponseMaker coursePageResponseMaker;
+    private final CourseCache courseCache;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public CourseResponse createCourse(UUID teacherId, CreateCourseRequest createCourseRequest) {
@@ -45,9 +50,16 @@ public class CourseService {
     }
 
     public CourseResponse getCourseById(UUID id, UUID requesterId, boolean isTeacher) {
+        var cached = courseCache.getCard(id);
+        if (cached.isPresent()) return cached.get();
+
         Course course = courseRepository.findById(id).orElseThrow(() ->
                 new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
-        if (CourseStatus.PUBLISHED.equals(course.getStatus())) return courseMapper.map(course);
+        if (CourseStatus.PUBLISHED.equals(course.getStatus())) {
+            CourseResponse response = courseMapper.map(course);
+            courseCache.putCard(response);
+            return response;
+        }
         else if (course.getTeacherId().equals(requesterId) && isTeacher) return courseMapper.map(course);
         else throw new AccessDeniedException("Пользователь %s не имеет доступ к курсе %s".formatted(requesterId,id));
     }
@@ -61,8 +73,14 @@ public class CourseService {
                         Sort.Order.desc("id")
                 )
         );
+
+        var cached = courseCache.getPage(page, size);
+        if (cached.isPresent()) return cached.get();
+
         Page<Course> publishedCourses = courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable);
-        return coursePageResponseMaker.map(publishedCourses);
+        CoursePageResponse response = coursePageResponseMaker.map(publishedCourses);
+        courseCache.putPage(response);
+        return response;
     }
 
     @Transactional
@@ -71,6 +89,7 @@ public class CourseService {
                 new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
         if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс не принадлежит данному учителю");
         course.setStatus(CourseStatus.PUBLISHED);
+        eventPublisher.publishEvent(new CourseCacheInvalidation(id));
         return courseMapper.map(courseRepository.save(course));
     }
 
@@ -82,6 +101,7 @@ public class CourseService {
         if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс вам не принадлежит данному учителю");
         if (updateCourseRequest.getTitle() != null) course.setTitle(updateCourseRequest.getTitle());
         if (updateCourseRequest.getDescription().isPresent()) course.setDescription(updateCourseRequest.getDescription().get());
+        eventPublisher.publishEvent(new CourseCacheInvalidation(id));
         return courseMapper.map(courseRepository.save(course));
     }
 

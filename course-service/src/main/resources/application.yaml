@@ -17,6 +17,8 @@ spring:
       host: localhost
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+      connect-timeout: 300ms
+      timeout: 300ms
 
 security:
   jwt:
