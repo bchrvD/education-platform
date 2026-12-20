@@ -20,6 +20,30 @@ services:
       - identity_private_key
       - identity_public_key
 
+  course:
+    build: ./course-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${COURSE_PORT:-8082}:8080"
+    environment:
+      SERVER_PORT: 8080
+      COURSE_DB_URL: jdbc:postgresql://postgres:5432/course_db
+      COURSE_DB_PASSWORD: ${COURSE_DB_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_PUBLIC_KEY_LOCATION: file:/run/secrets/identity_public_key
+    secrets:
+      - identity_public_key
+
   postgres:
     image: postgres:18-alpine
     container_name: education-postgres
