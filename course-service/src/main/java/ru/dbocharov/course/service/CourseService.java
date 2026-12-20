@@ -21,7 +21,7 @@ import ru.dbocharov.course.entity.CourseStatus;
 import ru.dbocharov.course.exception.NoSuchCourseException;
 import ru.dbocharov.course.exception.NotValidRequestException;
 import ru.dbocharov.course.mapper.CourseMapper;
-import ru.dbocharov.course.mapper.CoursePageResponseMaker;
+import ru.dbocharov.course.mapper.CoursePageResponseMaper;
 import ru.dbocharov.course.repository.CourseRepository;
 
 import java.time.Instant;
@@ -34,7 +34,7 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
-    private final CoursePageResponseMaker coursePageResponseMaker;
+    private final CoursePageResponseMaper coursePageResponseMaker;
     private final CourseCache courseCache;
     private final ApplicationEventPublisher eventPublisher;
 

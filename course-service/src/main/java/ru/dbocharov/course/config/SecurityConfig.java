@@ -33,16 +33,19 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/courses",
-                                "/api/v1/courses/{id}"
+                                "/api/v1/courses/{id}",
+                                "/api/v1/courses/{id}/lessons"
                         ).authenticated()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/courses",
-                                "/api/v1/courses/{id}/publish"
+                                "/api/v1/courses/{id}/publish",
+                                "/api/v1/courses/{id}/lessons"
                         ).hasRole("TEACHER")
                         .requestMatchers(
                                 HttpMethod.PATCH,
-                                "/api/v1/courses/{id}"
+                                "/api/v1/courses/{id}",
+                                "/api/v1/lessons/{id}"
                         ).hasRole("TEACHER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth

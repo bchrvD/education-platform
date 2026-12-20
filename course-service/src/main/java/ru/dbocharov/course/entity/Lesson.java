@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.UUID;
 
@@ -17,12 +18,15 @@ public class Lesson {
     private UUID id;
 
     @Column(name = "title", nullable = false, length = 128)
+    @Setter
     private String title;
 
     @Column(name = "content", nullable = false, columnDefinition = "text")
+    @Setter
     private String content;
 
     @Column(name = "position", nullable = false)
+    @Setter
     private Integer position;
 
 
