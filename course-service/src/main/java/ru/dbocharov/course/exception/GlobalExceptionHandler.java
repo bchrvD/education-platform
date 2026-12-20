@@ -18,6 +18,7 @@ public class GlobalExceptionHandler {
     private final static String NOT_VALID_REQUEST_EXCEPTION_CODE = "NOT_VALID_REQUEST_EXCEPTION";
     private final static String LESSON_POSITION_ALREADY_TAKEN_CODE = "LESSON_POSITION_ALREADY_TAKEN";
     private static final String DUPLICATE_LESSON_POSITION_CODE = "DUPLICATE_LESSON_POSITION";
+    private static final String COURSE_NOT_PUBLISHED_CODE = "COURSE_NOT_PUBLISHED";
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDeniedException(AccessDeniedException ex, HttpServletRequest request) {
@@ -67,4 +68,12 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(CourseNotPublishedException.class)
+    public ResponseEntity<ApiError> handleCourseNotPublishedException(CourseNotPublishedException ex, HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                COURSE_NOT_PUBLISHED_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
 }

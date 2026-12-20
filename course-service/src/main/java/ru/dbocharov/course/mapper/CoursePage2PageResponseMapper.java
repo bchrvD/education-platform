@@ -8,7 +8,7 @@ import ru.dbocharov.course.entity.Course;
 
 @Component
 @RequiredArgsConstructor
-public class CoursePageResponseMaper implements Mapper<Page<Course>, CoursePageResponse> {
+public class CoursePage2PageResponseMapper implements Mapper<Page<Course>, CoursePageResponse> {
 
     private final CourseMapper courseMapper;
 

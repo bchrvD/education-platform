@@ -21,7 +21,7 @@ import ru.dbocharov.course.entity.CourseStatus;
 import ru.dbocharov.course.exception.NoSuchCourseException;
 import ru.dbocharov.course.exception.NotValidRequestException;
 import ru.dbocharov.course.mapper.CourseMapper;
-import ru.dbocharov.course.mapper.CoursePageResponseMaper;
+import ru.dbocharov.course.mapper.CoursePage2PageResponseMapper;
 import ru.dbocharov.course.repository.CourseRepository;
 
 import java.time.Instant;
@@ -34,7 +34,7 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
-    private final CoursePageResponseMaper coursePageResponseMaker;
+    private final CoursePage2PageResponseMapper coursePageResponseMapper;
     private final CourseCache courseCache;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -78,7 +78,7 @@ public class CourseService {
         if (cached.isPresent()) return cached.get();
 
         Page<Course> publishedCourses = courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable);
-        CoursePageResponse response = coursePageResponseMaker.map(publishedCourses);
+        CoursePageResponse response = coursePageResponseMapper.map(publishedCourses);
         courseCache.putPage(response);
         return response;
     }

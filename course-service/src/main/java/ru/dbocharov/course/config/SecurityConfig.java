@@ -47,6 +47,14 @@ public class SecurityConfig {
                                 "/api/v1/courses/{id}",
                                 "/api/v1/lessons/{id}"
                         ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/courses/{id}/enrollment"
+                        ).hasRole("STUDENT")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/courses/{id}/enrollments"
+                        ).hasRole("TEACHER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .authenticationEntryPoint(securityErrorHandler)
