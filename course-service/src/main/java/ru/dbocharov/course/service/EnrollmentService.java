@@ -15,6 +15,7 @@ import ru.dbocharov.course.exception.CourseNotPublishedException;
 import ru.dbocharov.course.exception.NoSuchCourseException;
 import ru.dbocharov.course.mapper.EnrollmentMapper;
 import ru.dbocharov.course.mapper.EnrollmentPage2EnrollmentPageResponseMapper;
+import ru.dbocharov.course.outbox.EnrollmentOutboxWriter;
 import ru.dbocharov.course.repository.CourseRepository;
 import ru.dbocharov.course.repository.EnrollmentRepository;
 
@@ -30,6 +31,7 @@ public class EnrollmentService {
     private final CourseRepository courseRepository;
     private final EnrollmentMapper enrollmentMapper;
     private final EnrollmentPage2EnrollmentPageResponseMapper enrollmentPageResponseMapper;
+    private final EnrollmentOutboxWriter outboxWriter;
 
     @Transactional
     public EnrollmentResult enrollInCourse(UUID userId, UUID courseId) {
@@ -46,7 +48,9 @@ public class EnrollmentService {
                     userId,
                     Instant.now()
             );
-            return new EnrollmentResult(enrollmentMapper.map(enrollmentRepository.save(enrollment)), true);
+            Enrollment saved = enrollmentRepository.save(enrollment);
+            outboxWriter.saveEnrollmentCreated(saved);
+            return new EnrollmentResult(enrollmentMapper.map(saved), true);
         }
     }
 

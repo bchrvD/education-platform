@@ -29,9 +29,13 @@ spring:
         enable.idempotence: true
         max.block.ms: 1000
         request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
 
 security:
   jwt:
     issuer: urn:education-platform:identity
     audience: education-platform-api
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
+
+  outbox:
+    poll-delay-ms: 1000
