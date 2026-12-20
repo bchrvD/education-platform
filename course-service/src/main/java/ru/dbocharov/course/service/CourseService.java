@@ -18,11 +18,13 @@ import ru.dbocharov.course.dto.CreateCourseRequest;
 import ru.dbocharov.course.dto.UpdateCourseRequest;
 import ru.dbocharov.course.entity.Course;
 import ru.dbocharov.course.entity.CourseStatus;
+import ru.dbocharov.course.entity.Enrollment;
 import ru.dbocharov.course.exception.NoSuchCourseException;
 import ru.dbocharov.course.exception.NotValidRequestException;
 import ru.dbocharov.course.mapper.CourseMapper;
 import ru.dbocharov.course.mapper.CoursePage2PageResponseMapper;
 import ru.dbocharov.course.repository.CourseRepository;
+import ru.dbocharov.course.repository.EnrollmentRepository;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -33,6 +35,7 @@ import java.util.UUID;
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final EnrollmentRepository enrollmentRepository;
     private final CourseMapper courseMapper;
     private final CoursePage2PageResponseMapper coursePageResponseMapper;
     private final CourseCache courseCache;
@@ -59,9 +62,8 @@ public class CourseService {
             CourseResponse response = courseMapper.map(course);
             courseCache.putCard(response);
             return response;
-        }
-        else if (course.getTeacherId().equals(requesterId) && isTeacher) return courseMapper.map(course);
-        else throw new AccessDeniedException("Пользователь %s не имеет доступ к курсе %s".formatted(requesterId,id));
+        } else if (course.getTeacherId().equals(requesterId) && isTeacher) return courseMapper.map(course);
+        else throw new AccessDeniedException("Пользователь %s не имеет доступ к курсе %s".formatted(requesterId, id));
     }
 
     public CoursePageResponse getPublishedCourses(Integer page, Integer size) {
@@ -85,9 +87,10 @@ public class CourseService {
 
     @Transactional
     public CourseResponse publishCourse(UUID id, UUID teacherId) {
-        Course course = courseRepository.findById(id).orElseThrow(()->
+        Course course = courseRepository.findById(id).orElseThrow(() ->
                 new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
-        if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс не принадлежит данному учителю");
+        if (!course.getTeacherId().equals(teacherId))
+            throw new AccessDeniedException("Этот курс не принадлежит данному учителю");
         course.setStatus(CourseStatus.PUBLISHED);
         eventPublisher.publishEvent(new CourseCacheInvalidation(id));
         return courseMapper.map(courseRepository.save(course));
@@ -98,9 +101,11 @@ public class CourseService {
         validateUpdateCourseRequest(updateCourseRequest);
         Course course = courseRepository.findById(id).orElseThrow(() ->
                 new NoSuchCourseException("Курс с id %s отсутсвует".formatted(id.toString())));
-        if (!course.getTeacherId().equals(teacherId)) throw new AccessDeniedException("Этот курс вам не принадлежит данному учителю");
+        if (!course.getTeacherId().equals(teacherId))
+            throw new AccessDeniedException("Этот курс вам не принадлежит данному учителю");
         if (updateCourseRequest.getTitle() != null) course.setTitle(updateCourseRequest.getTitle());
-        if (updateCourseRequest.getDescription().isPresent()) course.setDescription(updateCourseRequest.getDescription().get());
+        if (updateCourseRequest.getDescription().isPresent())
+            course.setDescription(updateCourseRequest.getDescription().get());
         eventPublisher.publishEvent(new CourseCacheInvalidation(id));
         return courseMapper.map(courseRepository.save(course));
     }
@@ -122,4 +127,29 @@ public class CourseService {
         }
     }
 
+    public CoursePageResponse getMyCourses(UUID studentId, Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("course.createdAt"),
+                        Sort.Order.desc("course.id")
+                )
+        );
+        Page<Enrollment> enrollmentPage = enrollmentRepository.findAllByStudentId(studentId, pageable);
+        Page<Course> coursesPage = enrollmentPage.map(Enrollment::getCourse);
+        return coursePageResponseMapper.map(coursesPage);
+    }
+
+    public CoursePageResponse getMyTeachingCourses(UUID teacherId, Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(
+                page, size,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+        Page<Course> courses = courseRepository.findAllByTeacherId(teacherId, pageable);
+        return coursePageResponseMapper.map(courses);
+    }
 }

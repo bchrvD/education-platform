@@ -13,4 +13,6 @@ import java.util.UUID;
 public interface CourseRepository extends JpaRepository<Course, UUID> {
 
     Page<Course> findAllByStatus(CourseStatus status, Pageable pageable);
+
+    Page<Course> findAllByTeacherId(UUID teacherId, Pageable pageable);
 }

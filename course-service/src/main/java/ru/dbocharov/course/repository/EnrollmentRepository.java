@@ -14,6 +14,10 @@ import java.util.UUID;
 public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
     List<Enrollment> findAllByStudentId(UUID studentId);
 
+    Page<Enrollment> findAllByStudentIdOrderByEnrolledAtDesc(UUID studentId, Pageable pageable);
+
+    Page<Enrollment> findAllByStudentId(UUID studentId, Pageable pageable);
+
     Optional<Enrollment> findByStudentIdAndCourseId(UUID studentId, UUID courseId);
 
     Page<Enrollment> findAllByCourseId(Pageable pageable, UUID courseId);

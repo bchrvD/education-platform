@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import ru.dbocharov.course.api.CoursesApi;
+import ru.dbocharov.course.api.MyCoursesApi;
 import ru.dbocharov.course.dto.CoursePageResponse;
 import ru.dbocharov.course.dto.CourseResponse;
 import ru.dbocharov.course.dto.CreateCourseRequest;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-public class CourseController implements CoursesApi {
+public class CourseController implements CoursesApi, MyCoursesApi {
 
     private final CourseService courseService;
     private final CurrentUserProvider currentUserProvider;
@@ -53,5 +54,15 @@ public class CourseController implements CoursesApi {
     @Override
     public ResponseEntity<CourseResponse> updateCourse(UUID id, UpdateCourseRequest updateCourseRequest) {
         return ResponseEntity.ok(courseService.updateCourseById(id, currentUserProvider.get().id(), updateCourseRequest));
+    }
+
+    @Override
+    public ResponseEntity<CoursePageResponse> listMyEnrolledCourses(Integer page, Integer size) {
+        return ResponseEntity.ok(courseService.getMyCourses(currentUserProvider.get().id(), page, size));
+    }
+
+    @Override
+    public ResponseEntity<CoursePageResponse> listMyTeachingCourses(Integer page, Integer size) {
+        return ResponseEntity.ok(courseService.getMyTeachingCourses(currentUserProvider.get().id(), page, size));
     }
 }
