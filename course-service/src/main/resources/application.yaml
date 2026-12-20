@@ -37,5 +37,5 @@ security:
     audience: education-platform-api
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
 
-  outbox:
-    poll-delay-ms: 1000
+outbox:
+  poll-delay-ms: 1000
