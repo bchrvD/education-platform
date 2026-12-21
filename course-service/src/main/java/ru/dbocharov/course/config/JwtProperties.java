@@ -7,5 +7,6 @@ import org.springframework.core.io.Resource;
 public record JwtProperties (
         String issuer,
         String audience,
+        String internalAudience,
         Resource publicKey
 ) {}

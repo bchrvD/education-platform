@@ -35,6 +35,7 @@ security:
   jwt:
     issuer: urn:education-platform:identity
     audience: education-platform-api
+    internal-audience: course-internal
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
 
 outbox:

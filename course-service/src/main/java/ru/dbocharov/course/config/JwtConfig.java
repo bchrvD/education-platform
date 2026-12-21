@@ -54,4 +54,40 @@ public class JwtConfig {
         ));
         return decoder;
     }
+
+    @Bean
+    public JwtDecoder internalJwtDecoder(RSAPublicKey publicKey, JwtProperties properties) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
+                .signatureAlgorithm(SignatureAlgorithm.RS256)
+                .build();
+        var timestamps = new JwtTimestampValidator(Duration.ZERO);
+        var issuer = new JwtIssuerValidator(properties.issuer());
+
+        var audience = new JwtClaimValidator<List<String>>(
+                "aud",
+                value -> value != null && value.contains(properties.internalAudience())
+        );
+        var expirationRequired = new JwtClaimValidator<Instant>(
+                "exp",
+                Objects::nonNull
+        );
+        var tokenUse = new JwtClaimValidator<String>(
+                "token_use",
+                "service"::equals
+        );
+        var notEmptySub = new JwtClaimValidator<String>(
+                "sub",
+                value -> value !=null && !value.isBlank()
+        );
+
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                timestamps,
+                issuer,
+                audience,
+                expirationRequired,
+                tokenUse,
+                notEmptySub
+        ));
+        return decoder;
+    }
 }
