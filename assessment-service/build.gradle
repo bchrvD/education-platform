@@ -56,7 +56,7 @@ openApiValidate {
 openApiGenerate {
     generatorName = 'spring'
     inputSpec = "$projectDir/src/main/resources/openapi/assessment-api.yaml"
-    outputDir.set(layout.buildDirectory.dir('generated/openapi').map { it.asFile.absolutePath })
+    outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.absolutePath
     apiPackage = 'ru.dbocharov.assessment.api'
     modelPackage = 'ru.dbocharov.assessment.dto'
 
