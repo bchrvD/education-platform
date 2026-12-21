@@ -1,4 +1,4 @@
-CREATE TABLE idempotency
+CREATE TABLE idempotencies
 (
     student_id      UUID                             NOT NULL,
     assignment_id   UUID                             NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE idempotency
     response_body   TEXT                             NOT NULL,
     created_at      TIMESTAMPTZ                      NOT NULL,
     PRIMARY KEY (student_id, assignment_id, idempotency_key)
-)
+);
