@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.openapi.generator' version '7.28.0'
 }
 
 group = 'ru.dbocharov'
@@ -44,6 +45,48 @@ dependencies {
     testCompileOnly 'org.projectlombok:lombok'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+openApiValidate {
+    inputSpec = "$projectDir/src/main/resources/openapi/service-auth-api.yaml"
+}
+
+openApiGenerate {
+    generatorName = 'spring'
+    inputSpec = "$projectDir/src/main/resources/openapi/service-auth-api.yaml"
+    outputDir.set(layout.buildDirectory.dir('generated/openapi'))
+    apiPackage = 'ru.dbocharov.identity.api'
+    modelPackage = 'ru.dbocharov.identity.dto'
+
+    // Generate only interfaces; the request/response records already exist.
+    globalProperties = [
+            apis           : '',
+            supportingFiles: 'false',
+            apiTests       : 'false',
+            apiDocs        : 'false'
+    ]
+    configOptions = [
+            interfaceOnly          : 'true',
+            skipDefaultInterface   : 'true',
+            useSpringBoot4         : 'true',
+            useJackson3            : 'true',
+            useTags                : 'true',
+            useBeanValidation      : 'true',
+            useResponseEntity      : 'true',
+            documentationProvider  : 'none',
+            annotationLibrary      : 'none',
+            hideGenerationTimestamp: 'true'
+    ]
+}
+
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
+
+tasks.named('openApiGenerate') {
+    dependsOn tasks.named('openApiValidate')
+}
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('openApiGenerate')
 }
 
 tasks.named('test') {

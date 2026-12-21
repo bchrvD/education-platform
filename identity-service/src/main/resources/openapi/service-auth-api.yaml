@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: Identity Internal Service Authentication API
+  version: 1.0.0
+  description: |
+    Внутренний API выдачи служебных JWT. Не публикуется через API Gateway.
+    Это собственный JSON-контракт проекта, а не OAuth 2.0 token endpoint.
+    Пользовательский JWT для вызова не требуется: Identity проверяет clientId
+    и clientSecret зарегистрированного сервиса. Audience, scope и срок действия
+    определяются конфигурацией Identity, а не входным запросом.
+    Исходные секреты и выданные токены не должны попадать в логи.
+servers:
+  - url: http://localhost:8081
+    description: Identity при локальном запуске; внутри Compose — http://identity:8080
+security: []
+tags:
+  - name: ServiceAuth
+    description: Аутентификация внутренних сервисов
+paths:
+  /internal/v1/auth/service-token:
+    post:
+      tags: [ServiceAuth]
+      operationId: issueServiceToken
+      summary: Получить короткоживущий служебный JWT
+      description: |
+        Проверяет credentials сервиса и выдаёт access token без refresh token.
+        Для assessment-service токен содержит sub=assessment-service,
+        aud=[course-internal], scope=course:access:read, token_use=service.
+        Подпись RS256; issuer берётся из настроек Identity. Claim role отсутствует.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceAuthRequest'
+      responses:
+        '200':
+          description: Служебный токен выдан
+          headers:
+            Cache-Control:
+              description: Запрещает кеширование токена
+              schema:
+                type: string
+                enum: [no-store]
+            Pragma:
+              description: Запрещает кеширование промежуточными HTTP/1.0 кешами
+              schema:
+                type: string
+                enum: [no-cache]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceAuthResponse'
+        '400':
+          description: Невалидный JSON, отсутствующие или пустые credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Неверные credentials сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: INVALID_SERVICE_CREDENTIALS
+                message: Неверные credentials сервиса
+                traceId: 7da4d99b-2e93-4741-a1da-b2772191f0eb
+        '503':
+          description: Выдача токенов временно недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  schemas:
+    ServiceAuthRequest:
+      type: object
+      additionalProperties: false
+      required: [clientId, clientSecret]
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+          pattern: '[\s\S]*\S[\s\S]*'
+          example: assessment-service
+        clientSecret:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          pattern: '[\s\S]*\S[\s\S]*'
+          description: Исходный секрет сервиса; не BCrypt-хеш
+    ServiceAuthResponse:
+      type: object
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          description: Подписанный служебный JWT, передаваемый Course как Bearer token
+        expiresIn:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Срок действия в секундах, а не абсолютное время истечения
+          example: 300
+    ApiError:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string
+          format: uuid
+          description: UUID в строковом поле существующего Identity ApiError

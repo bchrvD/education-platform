@@ -21,6 +21,13 @@ security:
     refresh-token-ttl: P7D
     private-key: ${JWT_PRIVATE_KEY_LOCATION}
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
+  service-auth:
+    token-ttl: 5m
+    clients:
+      assessment-service:
+        secret-hash: ${ASSESSMENT_CLIENT_SECRET_HASH}
+        audience: course-internal
+        scope: course:access:read
 
 logging:
   pattern:

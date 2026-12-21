@@ -5,9 +5,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import ru.dbocharov.identity.security.ServiceAuthProperties;
 
 @Configuration
-@EnableConfigurationProperties(AdminBootstrapProperties.class)
+@EnableConfigurationProperties({
+        AdminBootstrapProperties.class,
+        ServiceAuthProperties.class
+})
 public class IdentityConfig {
 
     @Bean
