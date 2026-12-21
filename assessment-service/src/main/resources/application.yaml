@@ -1,1 +1,18 @@
-spring.application.name=assessment-service
+server:
+  port: 8083
+
+spring:
+  application:
+    name: assessment-service
+
+clients:
+  course:
+    url: ${COURSE_SERVICE_URL:http://localhost:8082}
+    connect-timeout: 300ms
+    read-timeout: 500ms
+  identity:
+    url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+    connect-timeout: 300ms
+    read-timeout: 500ms
+    client-id: assessment-service
+    client-secret: ${ASSESSMENT_CLIENT_SECRET}
