@@ -1,0 +1,563 @@
+openapi: 3.0.3
+info:
+  title: Assessment Service API
+  version: 1.0.0
+  description: Контракт заданий, ответов и оценок образовательной платформы.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway; префикс /api/v1 уже включён в paths
+security:
+  - bearerAuth: []
+tags:
+  - name: Assignments
+    description: Создание, просмотр и публикация заданий
+  - name: Submissions
+    description: Сдача ответа и просмотр сдач
+  - name: Grades
+    description: Выставление и исправление первичной оценки
+    
+  
+paths:
+  /api/v1/courses/{id}/assignments:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Assignments]
+      operationId: createAssignment
+      summary: Создать задание в статусе DRAFT
+      description: |
+        Только TEACHER - владелец указанного курса. Курс должен существовать,
+        но может быть DRAFT. Поля courseId и status не принимаются в теле:
+        courseId берётся из пути, начальный статус всегда DRAFT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentRequest'
+      responses:
+        '201':
+          description: Создан черновик задания
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Assignments]
+      operationId: listCourseAssignments
+      summary: Получить страницу заданий курса
+      description: |
+        TEACHER-владелец видит DRAFT и PUBLISHED, в том числе в черновике курса.
+        STUDENT должен быть записан на опубликованный курс и видит только PUBLISHED.
+        Другой преподаватель и ADMIN доступа не имеют. Сортировка id ASC.
+        При выходе за пределы списка items пустой.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Страница доступных заданий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/assignments/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Assignments]
+      operationId: publishAssignment
+      summary: Опубликовать задание
+      description: |
+        Только TEACHER-владелец. Курс определяется по сохранённому заданию;
+        он должен существовать и быть PUBLISHED. Неопубликованный курс - 409.
+        DRAFT переходит в PUBLISHED. Переход и outbox AssignmentPublished
+        сохраняются одной транзакцией. Повтор возвращает 200 с текущим заданием
+        без второго события. После публикации условие, дедлайн и maxPoints неизменны.
+      responses:
+        '200':
+          description: Задание опубликовано или уже было опубликовано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/assignments/{id}/submissions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Submissions]
+      operationId: submitAssignment
+      summary: Сдать текстовый ответ один раз
+      description: |
+        Только STUDENT, записанный на опубликованный курс. Задание должно быть PUBLISHED.
+        Для новой сдачи submittedAt должен быть не позже deadline; после дедлайна - 409.
+        Черновик задания - 409. Отсутствие записи на опубликованный курс - 403.
+        Область Idempotency-Key - студент + задание + операция сдачи.
+        Ключ имеет формат UUID. Тот же ключ и тот же answer возвращают первоначальные
+        статус 201 и тело, даже после дедлайна и последующего оценивания.
+        Тот же ключ с другим answer - 409. Другой ключ при существующей сдаче - 409.
+        При сравнении запросов сохраняются пробелы и переводы строк answer;
+        форматирование JSON и порядок его полей не влияют на равенство.
+        Авторизация и проверка доступа выполняются и при повторе.
+        Сдача и результат идемпотентности сохраняются одной транзакцией.
+        Событие SubmissionCreated не создаётся. В первоначальном ответе grade=null.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAssignmentRequest'
+      responses:
+        '201':
+          description: Сдача сохранена или воспроизведён первоначальный успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Submissions]
+      operationId: listAssignmentSubmissions
+      summary: Получить страницу сдач задания
+      description: |
+        Только TEACHER-владелец курса задания. Курс определяется по заданию.
+        Сортировка submittedAt DESC, id DESC. В каждой сдаче текущая оценка
+        либо grade=null. Пустой список, в том числе для DRAFT, возвращается с 200.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Страница сдач с текущими оценками
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/assignments/{id}/me/submission:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Submissions]
+      operationId: getMySubmission
+      summary: Получить собственную сдачу и текущую оценку
+      description: |
+        Только STUDENT, записанный на опубликованный курс. Идентификатор студента
+        берётся из JWT. Чужие сдачи не возвращаются. Неопубликованное задание
+        недоступно студенту (403). Если задание или собственная сдача не найдены - 404.
+        После дедлайна чтение разрешено. Оценка читается из Assessment, без вызова Progress.
+      responses:
+        '200':
+          description: Собственная сдача; grade=null, если она ещё не оценена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/submissions/{id}/grade:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Grades]
+      operationId: gradeSubmission
+      summary: Выставить или исправить оценку
+      description: |
+        Только TEACHER-владелец курса, определённого по сдаче и заданию.
+        Course подтверждает существование, владение и публикацию курса.
+        Балл должен быть от 0 до maxPoints задания
+        включительно; выход за диапазон - 400. Дедлайн не ограничивает оценивание.
+        При отсутствии оценки требуется expectedVersion=0: создаётся version=1, ответ 201.
+        Для изменения expectedVersion должен совпадать с текущей версией:
+        версия увеличивается на 1, ответ 200. Несовпадение, включая конкурентную
+        первую оценку, - 409 без перезаписи данных.
+        feedback заменяется целиком; отсутствие или null очищает комментарий.
+        Оценка и outbox GradeChanged с полным новым состоянием сохраняются атомарно.
+        Повтор PUT со старой expectedVersion возвращает 409; Idempotency-Key здесь не применяется.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeSubmissionRequest'
+      responses:
+        '201':
+          description: Первая оценка, version=1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeResponse'
+        '200':
+          description: Оценка изменена, версия увеличена на 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Пользовательский access JWT Identity; не служебный токен
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: UUID курса, задания или сдачи согласно пути операции
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Номер страницы, начиная с нуля
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Максимальное число элементов страницы
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID для одной попытки сдачи; при сетевом повторе сохраняется прежний ключ
+      schema:
+        type: string
+        format: uuid
+      example: 69bca04d-8aab-417c-aab1-a3335a803b31
+  responses:
+    BadRequest:
+      description: Невалидный JSON, UUID, дата, параметры, отсутствующий ключ или балл вне диапазона
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unauthorized:
+      description: Пользовательский access JWT отсутствует, недействителен или истёк
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: Неверная роль, чужой курс или отсутствие разрешённого доступа студента
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Курс, задание или сдача не найдены
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Конфликт состояния, дедлайна, повторной сдачи, ключа или версии оценки
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: GRADE_VERSION_CONFLICT
+            message: Оценка уже была изменена
+            traceId: 7da4d99b-2e93-4741-a1da-b2772191f0eb
+    ServiceUnavailable:
+      description: Обязательная проверка Course или работа с БД временно невозможна
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    CreateAssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [title, instructions, maxPoints, deadline]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '[\s\S]*\S[\s\S]*'
+          example: Основы Java
+        instructions:
+          type: string
+          minLength: 1
+          pattern: '[\s\S]*\S[\s\S]*'
+          example: Опишите интерфейс List
+        maxPoints:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 20
+        deadline:
+          type: string
+          format: date-time
+          example: '2027-01-20T18:00:00Z'
+    SubmitAssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [answer]
+      properties:
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          pattern: '[\s\S]*\S[\s\S]*'
+          description: Текст ответа; ограничение реализации - 100000 символов
+          example: List - упорядоченная коллекция элементов.
+    GradeSubmissionRequest:
+      type: object
+      additionalProperties: false
+      required: [points, expectedVersion]
+      properties:
+        points:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Не больше maxPoints задания; верхняя граница проверяется в сервисном слое
+          example: 15
+        feedback:
+          type: string
+          nullable: true
+          description: Новый комментарий; отсутствие или null очищает предыдущий
+          example: Корректный ответ
+        expectedVersion:
+          type: integer
+          format: int32
+          minimum: 0
+          description: 0 для первой оценки, текущая версия для исправления
+          example: 0
+    AssignmentStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED]
+    AssignmentResponse:
+      type: object
+      required: [id, courseId, title, instructions, maxPoints, deadline, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 128
+        instructions:
+          type: string
+        maxPoints:
+          type: integer
+          format: int32
+          minimum: 1
+        deadline:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/AssignmentStatus'
+    SubmissionResponse:
+      type: object
+      required: [id, assignmentId, studentId, answer, submittedAt, grade]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assignmentId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        answer:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        grade:
+          type: object
+          nullable: true
+          description: Текущая оценка; null до оценивания и в первоначальном ответе сдачи
+          allOf:
+            - $ref: '#/components/schemas/GradeResponse'
+    GradeResponse:
+      type: object
+      required: [gradeId, submissionId, graderId, points, feedback, version, gradedAt]
+      properties:
+        gradeId:
+          type: string
+          format: uuid
+        submissionId:
+          type: string
+          format: uuid
+        graderId:
+          type: string
+          format: uuid
+        points:
+          type: integer
+          format: int32
+          minimum: 0
+        feedback:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        gradedAt:
+          type: string
+          format: date-time
+    AssignmentPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignmentResponse'
+        page:
+          type: integer
+          format: int32
+          minimum: 0
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+    SubmissionPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmissionResponse'
+        page:
+          type: integer
+          format: int32
+          minimum: 0
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+    ApiError:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          description: Стабильный машинный код ошибки
+          example: GRADE_VERSION_CONFLICT
+        message:
+          type: string
+          example: Оценка уже была изменена
+        traceId:
+          type: string
+          format: uuid
