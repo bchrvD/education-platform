@@ -16,3 +16,9 @@ clients:
     read-timeout: 500ms
     client-id: assessment-service
     client-secret: ${ASSESSMENT_CLIENT_SECRET}
+
+security:
+  jwt:
+    issuer: urn:education-platform:identity
+    audience: education-platform-api
+    public-key: ${JWT_PUBLIC_KEY_LOCATION}

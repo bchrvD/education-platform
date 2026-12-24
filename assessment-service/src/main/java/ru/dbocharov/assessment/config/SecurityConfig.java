@@ -32,28 +32,29 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
-                                ""
-                        ).authenticated()
+                                "/api/v1/courses/{id}/assignments"
+                        ).hasAnyRole("TEACHER", "STUDENT")
                         .requestMatchers(
                                 HttpMethod.POST,
-                                ""
+                                "/api/v1/courses/{id}/assignments",
+                                "/api/v1/assignments/{id}/publish"
                         ).hasRole("TEACHER")
                         .requestMatchers(
-                                HttpMethod.PATCH,
-                                ""
+                                HttpMethod.POST,
+                                "/api/v1/assignments/{id}/submissions"
+                        ).hasRole("STUDENT")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/assignments/{id}/submissions"
                         ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/assignments/{id}/me/submission"
+                        ).hasRole("STUDENT")
                         .requestMatchers(
                                 HttpMethod.PUT,
-                                ""
-                        ).hasRole("STUDENT")
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                ""
+                                "/api/v1/submissions/{id}/grade"
                         ).hasRole("TEACHER")
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                ""
-                        ).hasRole("STUDENT")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .authenticationEntryPoint(securityErrorHandler)
