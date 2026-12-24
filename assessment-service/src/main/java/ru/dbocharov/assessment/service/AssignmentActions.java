@@ -76,4 +76,8 @@ public class AssignmentActions {
         ));
         return assignmentRepository.save(assignment);
     }
+
+    public Assignment findById(UUID assignmentId) {
+        return assignmentRepository.findById(assignmentId).orElseThrow(()-> new NoSuchAssignmentException("Assignment %s does not exist".formatted(assignmentId)));
+    }
 }

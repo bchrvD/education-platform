@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));
     }
-    @ExceptionHandler({NoSuchCourseException.class, NoSuchAssignmentException.class})
+    @ExceptionHandler({NoSuchCourseException.class, NoSuchAssignmentException.class, NoSuchSubmissionException.class})
     public ResponseEntity<ApiError> handleNoSuchCourseException(Exception ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(
                 RESOURCE_NOT_FOUND_CODE,

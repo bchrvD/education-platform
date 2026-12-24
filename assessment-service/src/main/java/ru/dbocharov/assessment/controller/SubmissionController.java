@@ -1,0 +1,35 @@
+package ru.dbocharov.assessment.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+import ru.dbocharov.assessment.api.SubmissionsApi;
+import ru.dbocharov.assessment.dto.SubmissionPageResponse;
+import ru.dbocharov.assessment.dto.SubmissionResponse;
+import ru.dbocharov.assessment.dto.SubmitAssignmentRequest;
+import ru.dbocharov.assessment.security.CurrentUserProvider;
+import ru.dbocharov.assessment.service.SubmissionService;
+
+import java.util.UUID;
+
+@RestController
+@RequiredArgsConstructor
+public class SubmissionController implements SubmissionsApi {
+    private final CurrentUserProvider currentUserProvider;
+    private final SubmissionService submissionService;
+
+    @Override
+    public ResponseEntity<SubmissionResponse> getMySubmission(UUID assignmentId) {
+        return ResponseEntity.ok(submissionService.getSubmission(currentUserProvider.get().id(), assignmentId));
+    }
+
+    @Override
+    public ResponseEntity<SubmissionPageResponse> listAssignmentSubmissions(UUID id, Integer page, Integer size) {
+        return null;
+    }
+
+    @Override
+    public ResponseEntity<SubmissionResponse> submitAssignment(UUID id, UUID idempotencyKey, SubmitAssignmentRequest submitAssignmentRequest) {
+        return null;
+    }
+}
