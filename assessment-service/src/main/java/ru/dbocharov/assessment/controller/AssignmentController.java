@@ -26,8 +26,8 @@ public class AssignmentController implements AssignmentsApi {
     }
 
     @Override
-    public ResponseEntity<AssignmentPageResponse> listCourseAssignments(UUID id, Integer page, Integer size) {
-        return null;
+    public ResponseEntity<AssignmentPageResponse> listCourseAssignments(UUID courseId, Integer page, Integer size) {
+        return ResponseEntity.ok(assignmentService.getAssignmentsByCourse(currentUserProvider.get().id(), courseId, page, size));
     }
 
     @Override
