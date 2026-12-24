@@ -31,7 +31,7 @@ public class AssignmentController implements AssignmentsApi {
     }
 
     @Override
-    public ResponseEntity<AssignmentResponse> publishAssignment(UUID id) {
-        return null;
+    public ResponseEntity<AssignmentResponse> publishAssignment(UUID assignmentId) {
+        return ResponseEntity.ok(assignmentService.publishAssignment(currentUserProvider.get().id(), assignmentId));
     }
 }

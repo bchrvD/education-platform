@@ -16,9 +16,10 @@ import java.util.UUID;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private final static String UNEXPECTED_EXTERNAL_RESPONSE_CODE = "UNEXPECTED_EXTERNAL_RESPONSE";
-    private static final String COURSE_NOT_FOUND_CODE = "COURSE_NOT_FOUND";
+    private static final String RESOURCE_NOT_FOUND_CODE = "COURSE_NOT_FOUND";
     private static final String NO_ACCESS_CODE = "NO_ACCESS";
     private static final String NOT_VALID_REQUEST_CODE = "NOT_VALID_REQUEST";
+    private static final String COURSE_IS_NOT_PUBLISHED_CODE = "COURSE_IS_NOT_PUBLISHED";
 
     @ExceptionHandler(UnexpectedBehaviourExternalService.class)
     public ResponseEntity<ApiError> handleUnexpectedBehaviourExternalService(UnexpectedBehaviourExternalService ex, HttpServletRequest request) {
@@ -28,10 +29,10 @@ public class GlobalExceptionHandler {
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));
     }
-    @ExceptionHandler(NoSuchCourseException.class)
-    public ResponseEntity<ApiError> handleNoSuchCourseException(NoSuchCourseException ex, HttpServletRequest request) {
+    @ExceptionHandler({NoSuchCourseException.class, NoSuchAssignmentException.class})
+    public ResponseEntity<ApiError> handleNoSuchCourseException(Exception ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(
-                COURSE_NOT_FOUND_CODE,
+                RESOURCE_NOT_FOUND_CODE,
                 ex.getMessage(),
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));
@@ -50,6 +51,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleMethodArgumentNotValidException(Exception ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(
                 NOT_VALID_REQUEST_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
+
+    @ExceptionHandler(CourseIsNotPublishedException.class)
+    public ResponseEntity<ApiError> handleCourseIsNotPublishedException(CourseIsNotPublishedException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                COURSE_IS_NOT_PUBLISHED_CODE,
                 ex.getMessage(),
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));

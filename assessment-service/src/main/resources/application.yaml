@@ -4,6 +4,19 @@ server:
 spring:
   application:
     name: assessment-service
+  jpa:
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 1000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
 
 clients:
   course:
@@ -22,3 +35,6 @@ security:
     issuer: urn:education-platform:identity
     audience: education-platform-api
     public-key: ${JWT_PUBLIC_KEY_LOCATION}
+
+outbox:
+  poll-delay-ms: 1000

@@ -13,6 +13,7 @@ import ru.dbocharov.assessment.dto.AssignmentPageResponse;
 import ru.dbocharov.assessment.dto.AssignmentResponse;
 import ru.dbocharov.assessment.dto.CreateAssignmentRequest;
 import ru.dbocharov.assessment.entity.Assignment;
+import ru.dbocharov.assessment.exception.CourseIsNotPublishedException;
 import ru.dbocharov.assessment.exception.NoSuchCourseException;
 import ru.dbocharov.assessment.mapper.AssignmentMapper;
 import ru.dbocharov.assessment.mapper.AssignmentPage2AssignmentPageResponseMapper;
@@ -25,7 +26,7 @@ public class AssignmentService {
 
     private final CourseClient courseClient;
     private final AssignmentMapper assignmentMapper;
-    private final AssignmentActions assignmentWriter;
+    private final AssignmentActions assignmentActions;
     private final AssignmentPage2AssignmentPageResponseMapper assignmentPageResponseMapper;
 
     public AssignmentResponse createAssignment(UUID userId, UUID courseId, CreateAssignmentRequest createAssignmentRequest) {
@@ -39,7 +40,7 @@ public class AssignmentService {
                 createAssignmentRequest.getMaxPoints(),
                 createAssignmentRequest.getDeadline()
         );
-        var result = assignmentWriter.save(assignment);
+        var result = assignmentActions.save(assignment);
         return assignmentMapper.map(result);
     }
 
@@ -61,11 +62,20 @@ public class AssignmentService {
         return assignmentPageResponseMapper.map(assignmentPage);
     }
 
+    public AssignmentResponse publishAssignment(UUID userId, UUID assignmentId) {
+        UUID courseId = assignmentActions.getCourseIdByAssignmentId(assignmentId);
+        CourseAccessResponse response = courseClient.getAccess(courseId, userId);
+        if (!response.exists()) throw new NoSuchCourseException("Курс %s не существует".formatted(courseId));
+        if (!response.isOwner()) throw new AccessDeniedException("Пользователь %s не владеет курсом %s".formatted(userId, courseId));
+        if (!response.published()) throw new CourseIsNotPublishedException("Курс %s не опубликован".formatted(courseId));
+        else return assignmentMapper.map(assignmentActions.publishAssignment(assignmentId));
+    }
+
     private Page<Assignment> getPublishAssignmentsByCourse(UUID courseId, Pageable pageable) {
-        return assignmentWriter.getPublishAssignmentsByCourse(courseId, pageable);
+        return assignmentActions.getPublishAssignmentsByCourse(courseId, pageable);
     }
 
     private Page<Assignment> getPublishAndDraftAssignmentsByCourse(UUID courseId, Pageable pageable) {
-        return assignmentWriter.getPublishAndDraftAssignmentsByCourse(courseId, pageable);
+        return assignmentActions.getPublishAndDraftAssignmentsByCourse(courseId, pageable);
     }
 }

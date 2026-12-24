@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public class Assignment {
 
     @Column(nullable = false, length = 16)
     @Enumerated(EnumType.STRING)
+    @Setter
     private AssignmentStatus status;
 
     public Assignment(UUID courseId, String title, String instructions, Integer maxPoints, Instant deadline) {
