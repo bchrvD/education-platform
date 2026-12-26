@@ -102,5 +102,18 @@ tasks.named('compileJava') {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'it'
+    }
+}
+
+tasks.register('it', Test) {
+    description = 'Tests SubmissionsApi with Spring MVC, Security, Flyway and a PostgreSQL container.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'it'
+    }
+    shouldRunAfter tasks.named('test')
 }

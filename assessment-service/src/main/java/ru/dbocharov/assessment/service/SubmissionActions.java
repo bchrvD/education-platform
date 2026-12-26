@@ -14,6 +14,7 @@ import ru.dbocharov.assessment.repository.IdempotencyRepository;
 import ru.dbocharov.assessment.repository.SubmissionRepository;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -61,7 +62,7 @@ public class SubmissionActions {
                     assignment,
                     userId,
                     answer,
-                    now
+                    now.truncatedTo(ChronoUnit.MICROS)
             );
 
             Submission savedSubmission = submissionRepository.save(submission);
