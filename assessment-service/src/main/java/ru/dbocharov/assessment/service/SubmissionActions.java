@@ -1,6 +1,10 @@
 package ru.dbocharov.assessment.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.dbocharov.assessment.entity.Assignment;
@@ -19,5 +23,17 @@ public class SubmissionActions {
     public Submission findSubmissionByStudentIdAndAssignment(UUID studentId, Assignment assignment){
         return submissionRepository.findByStudentIdAndAssignment(studentId, assignment)
                 .orElseThrow(() -> new NoSuchSubmissionException("Submissions не была найдена. studentId %s, assignmentId %s".formatted(studentId, assignment.getId())));
+    }
+
+    public Page<Submission> findSubmissionsByAssignmentId(Assignment assignment, Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("submittedAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+        return submissionRepository.findAllByAssignment(assignment, pageable);
     }
 }

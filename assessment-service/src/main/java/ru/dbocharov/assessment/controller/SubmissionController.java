@@ -24,8 +24,8 @@ public class SubmissionController implements SubmissionsApi {
     }
 
     @Override
-    public ResponseEntity<SubmissionPageResponse> listAssignmentSubmissions(UUID id, Integer page, Integer size) {
-        return null;
+    public ResponseEntity<SubmissionPageResponse> listAssignmentSubmissions(UUID assignmentId, Integer page, Integer size) {
+        return ResponseEntity.ok(submissionService.getListAssignmentSubmissions(currentUserProvider.get().id(), assignmentId, page, size));
     }
 
     @Override
