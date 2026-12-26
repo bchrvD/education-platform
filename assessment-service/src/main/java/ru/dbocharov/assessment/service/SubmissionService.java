@@ -9,6 +9,7 @@ import ru.dbocharov.assessment.client.courseClient.CourseClient;
 import ru.dbocharov.assessment.dto.GradeResponse;
 import ru.dbocharov.assessment.dto.SubmissionPageResponse;
 import ru.dbocharov.assessment.dto.SubmissionResponse;
+import ru.dbocharov.assessment.dto.SubmitAssignmentRequest;
 import ru.dbocharov.assessment.entity.Assignment;
 import ru.dbocharov.assessment.entity.AssignmentStatus;
 import ru.dbocharov.assessment.entity.Grade;
@@ -61,5 +62,16 @@ public class SubmissionService {
                         gradeResponse -> gradeResponse
                 ));
         return submissionPageMapper.map(submissionPage, gradeResponsesByASubmissionIds);
+    }
+
+    public SubmissionResponse submitAssignment(UUID userId, UUID assignmentId, UUID idempotencyKey, SubmitAssignmentRequest submitAssignmentRequest) {
+        UUID courseId = assignmentActions.getCourseIdByAssignmentId(assignmentId);
+        CourseAccessResponse response = courseClient.getAccess(courseId, userId);
+        if (!response.exists()) throw new NoSuchCourseException("Не найден курс");
+        if (!response.published() || !response.enrolled()) throw new AccessDeniedException("Студент %s не имеет доступа к курсу %s".formatted(userId, courseId));
+
+        Submission result = submissionActions.submitAssignment(userId, assignmentId, idempotencyKey, submitAssignmentRequest.getAnswer());
+
+        return submissionMapper.map(result, null);
     }
 }

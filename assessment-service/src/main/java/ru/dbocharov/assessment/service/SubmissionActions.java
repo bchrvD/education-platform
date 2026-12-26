@@ -7,11 +7,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.dbocharov.assessment.entity.Assignment;
-import ru.dbocharov.assessment.entity.Submission;
-import ru.dbocharov.assessment.exception.NoSuchSubmissionException;
+import ru.dbocharov.assessment.entity.*;
+import ru.dbocharov.assessment.exception.*;
+import ru.dbocharov.assessment.repository.AssignmentRepository;
+import ru.dbocharov.assessment.repository.IdempotencyRepository;
 import ru.dbocharov.assessment.repository.SubmissionRepository;
 
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -19,6 +22,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class SubmissionActions {
     private final SubmissionRepository submissionRepository;
+    private final AssignmentRepository assignmentRepository;
+    private final IdempotencyRepository idempotencyRepository;
 
     public Submission findSubmissionByStudentIdAndAssignment(UUID studentId, Assignment assignment){
         return submissionRepository.findByStudentIdAndAssignment(studentId, assignment)
@@ -35,5 +40,34 @@ public class SubmissionActions {
                 )
         );
         return submissionRepository.findAllByAssignment(assignment, pageable);
+    }
+
+    @Transactional
+    public Submission submitAssignment(UUID userId, UUID assignmentId, UUID idempotencyKey, String answer) {
+        IdempotencyId idempotencyId = new IdempotencyId(userId, assignmentId, idempotencyKey);
+        Assignment assignment = assignmentRepository.findForUpdateById(assignmentId).orElseThrow(() -> new NoSuchAssignmentException("Assignment %s does not exists".formatted(assignmentId)));
+        Optional<Idempotency> idempotencyOptional = idempotencyRepository.findById(idempotencyId);
+        if (idempotencyOptional.isPresent()){
+            Submission currentSub = idempotencyOptional.get().getSubmission();
+            if (currentSub.getAnswer().equals(answer)) return currentSub;
+            else throw new IdempotencyKeyConflictException("Idempotency key уже использован с другим ответом");
+        }
+         else {
+            if (!assignment.getStatus().equals(AssignmentStatus.PUBLISHED)) throw new AssignmentIsNotPublishedException("Assignment %s is not publish".formatted(assignmentId));
+            if (submissionRepository.findByStudentIdAndAssignment(userId, assignment).isPresent()) throw new SubmissionAlreadyExistsException("Submission already exists");
+            Instant now = Instant.now();
+            if (now.isAfter(assignment.getDeadline())) throw new DeadlineExpiredException("Ошибка сдачи. Дедлайн задания %s истек".formatted(assignmentId));
+            Submission submission = new Submission(
+                    assignment,
+                    userId,
+                    answer,
+                    now
+            );
+
+            Submission savedSubmission = submissionRepository.save(submission);
+            Idempotency idempotency = new Idempotency(idempotencyId, savedSubmission, (short)201, now);
+            idempotencyRepository.save(idempotency);
+            return savedSubmission;
+        }
     }
 }

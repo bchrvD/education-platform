@@ -1,6 +1,7 @@
 package ru.dbocharov.assessment.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import ru.dbocharov.assessment.api.SubmissionsApi;
@@ -29,7 +30,7 @@ public class SubmissionController implements SubmissionsApi {
     }
 
     @Override
-    public ResponseEntity<SubmissionResponse> submitAssignment(UUID id, UUID idempotencyKey, SubmitAssignmentRequest submitAssignmentRequest) {
-        return null;
+    public ResponseEntity<SubmissionResponse> submitAssignment(UUID assignmentId, UUID idempotencyKey, SubmitAssignmentRequest submitAssignmentRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(submissionService.submitAssignment(currentUserProvider.get().id(), assignmentId, idempotencyKey, submitAssignmentRequest));
     }
 }

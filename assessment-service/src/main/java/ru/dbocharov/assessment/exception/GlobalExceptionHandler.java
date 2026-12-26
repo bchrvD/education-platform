@@ -19,7 +19,10 @@ public class GlobalExceptionHandler {
     private static final String RESOURCE_NOT_FOUND_CODE = "COURSE_NOT_FOUND";
     private static final String NO_ACCESS_CODE = "NO_ACCESS";
     private static final String NOT_VALID_REQUEST_CODE = "NOT_VALID_REQUEST";
-    private static final String COURSE_IS_NOT_PUBLISHED_CODE = "COURSE_IS_NOT_PUBLISHED";
+    private static final String RESOURCE_IS_NOT_PUBLISHED_CODE = "RESOURCE_IS_NOT_PUBLISHED";
+    private static final String DEADLINE_EXPIRED_CODE = "DEADLINE_EXPIRED";
+    private static final String IDEMPOTENCY_KEY_CONFLICT_CODE = "IDEMPOTENCY_KEY_CONFLICT";
+    private static final String SUBMISSION_ALREADY_EXISTS_CODE = "SUBMISSION_ALREADY_EXISTS";
 
     @ExceptionHandler(UnexpectedBehaviourExternalService.class)
     public ResponseEntity<ApiError> handleUnexpectedBehaviourExternalService(UnexpectedBehaviourExternalService ex, HttpServletRequest request) {
@@ -56,13 +59,39 @@ public class GlobalExceptionHandler {
         ));
     }
 
-    @ExceptionHandler(CourseIsNotPublishedException.class)
-    public ResponseEntity<ApiError> handleCourseIsNotPublishedException(CourseIsNotPublishedException ex, HttpServletRequest request) {
+    @ExceptionHandler({CourseIsNotPublishedException.class, AssignmentIsNotPublishedException.class})
+    public ResponseEntity<ApiError> handleCourseIsNotPublishedException(Exception ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
-                COURSE_IS_NOT_PUBLISHED_CODE,
+                RESOURCE_IS_NOT_PUBLISHED_CODE,
                 ex.getMessage(),
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));
     }
 
+    @ExceptionHandler(DeadlineExpiredException.class)
+    public ResponseEntity<ApiError> handleSubmissionDeadlineExpiredException(DeadlineExpiredException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                DEADLINE_EXPIRED_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
+
+    @ExceptionHandler(IdempotencyKeyConflictException.class)
+    public ResponseEntity<ApiError> handleIdempotencyKeyConflictException(IdempotencyKeyConflictException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                IDEMPOTENCY_KEY_CONFLICT_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
+
+    @ExceptionHandler(SubmissionAlreadyExistsException.class)
+    public ResponseEntity<ApiError> handleSubmissionAlreadyExistsException(SubmissionAlreadyExistsException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                SUBMISSION_ALREADY_EXISTS_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
 }
