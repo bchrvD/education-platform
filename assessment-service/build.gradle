@@ -117,3 +117,7 @@ tasks.register('it', Test) {
     }
     shouldRunAfter tasks.named('test')
 }
+
+tasks.named('bootJar') {
+    archiveFileName = 'assessment-service.jar'
+}
