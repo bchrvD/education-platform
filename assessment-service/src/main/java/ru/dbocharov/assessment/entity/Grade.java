@@ -21,18 +21,23 @@ public class Grade {
     private UUID id;
 
     @Column(nullable = false)
+    @Setter
     private UUID graderId;
 
     @Column(nullable = false)
+    @Setter
     private Integer points;
 
     @Column(columnDefinition = "text")
+    @Setter
     private String feedback;
 
     @Column(nullable = false)
+    @Setter
     private Integer version;
 
     @Column(nullable = false)
+    @Setter
     private Instant gradedAt;
 
     @OneToOne(fetch = FetchType.LAZY)

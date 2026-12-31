@@ -71,4 +71,8 @@ public class SubmissionActions {
             return savedSubmission;
         }
     }
+
+    public Submission getSubmissionById(UUID submissionId) {
+        return submissionRepository.findById(submissionId).orElseThrow(()->new NoSuchSubmissionException("Нет сдачи с id %s".formatted(submissionId)));
+    }
 }

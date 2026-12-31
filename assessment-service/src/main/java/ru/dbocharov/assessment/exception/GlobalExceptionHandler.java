@@ -24,6 +24,7 @@ public class GlobalExceptionHandler {
     private static final String DEADLINE_EXPIRED_CODE = "DEADLINE_EXPIRED";
     private static final String IDEMPOTENCY_KEY_CONFLICT_CODE = "IDEMPOTENCY_KEY_CONFLICT";
     private static final String SUBMISSION_ALREADY_EXISTS_CODE = "SUBMISSION_ALREADY_EXISTS";
+    private static final String NOT_VALID_GRADE_VERSION_CODE = "NOT_VALID_GRADE_VERSION";
 
     @ExceptionHandler(UnexpectedBehaviourExternalService.class)
     public ResponseEntity<ApiError> handleUnexpectedBehaviourExternalService(UnexpectedBehaviourExternalService ex, HttpServletRequest request) {
@@ -52,7 +53,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
-            ConstraintViolationException.class})
+            ConstraintViolationException.class, NotValidRequestException.class})
     public ResponseEntity<ApiError> handleMethodArgumentNotValidException(Exception ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(
                 NOT_VALID_REQUEST_CODE,
@@ -92,6 +93,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleSubmissionAlreadyExistsException(SubmissionAlreadyExistsException ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
                 SUBMISSION_ALREADY_EXISTS_CODE,
+                ex.getMessage(),
+                UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
+        ));
+    }
+
+    @ExceptionHandler(NotExpectedGradeVersionException.class)
+    public ResponseEntity<ApiError> handleNotExpectedGradeVersionException(NotExpectedGradeVersionException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                NOT_VALID_GRADE_VERSION_CODE,
                 ex.getMessage(),
                 UUID.fromString((String) request.getAttribute(TraceIdFilter.ATTRIBUTE_NAME))
         ));
